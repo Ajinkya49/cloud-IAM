@@ -1,0 +1,681 @@
+{
+  "account_id": "123456789012",
+  "account_alias": "acme-fintech-staging-lab",
+  "region": "us-east-1",
+  "provider": "aws-lab",
+  "description": "Intentionally misconfigured AWS lab snapshot with IAM (users, roles, groups), S3, CloudTrail, and Security Group reachability context alongside compliant baseline resources.",
+  "root_account": {
+    "mfa_enabled": false,
+    "access_keys_present": true
+  },
+  "account_s3_public_access_block": {
+    "BlockPublicAcls": false,
+    "IgnorePublicAcls": false,
+    "BlockPublicPolicy": false,
+    "RestrictPublicBuckets": false
+  },
+  "cloudtrail_trails": [
+    {
+      "name": "staging-local-trail",
+      "arn": "arn:aws:cloudtrail:us-east-1:123456789012:trail/staging-local-trail",
+      "home_region": "us-east-1",
+      "is_multi_region": false,
+      "is_logging": true,
+      "log_file_validation_enabled": false
+    }
+  ],
+  "iam_groups": [
+    {
+      "group_name": "SecurityAuditors",
+      "arn": "arn:aws:iam::123456789012:group/SecurityAuditors",
+      "attached_policies": [
+        {
+          "policy_name": "SecurityAuditScopedRead",
+          "arn": "arn:aws:iam::123456789012:policy/SecurityAuditScopedRead",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "iam:Get*",
+                  "iam:List*",
+                  "s3:GetBucketLocation",
+                  "s3:ListAllMyBuckets",
+                  "cloudtrail:DescribeTrails"
+                ],
+                "Resource": "*"
+              }
+            ]
+          }
+        }
+      ],
+      "inline_policies": []
+    },
+    {
+      "group_name": "Operations",
+      "arn": "arn:aws:iam::123456789012:group/Operations",
+      "attached_policies": [
+        {
+          "policy_name": "OpsDescribeOnly",
+          "arn": "arn:aws:iam::123456789012:policy/OpsDescribeOnly",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "ec2:DescribeInstances",
+                  "ec2:DescribeSecurityGroups",
+                  "cloudwatch:GetMetricData"
+                ],
+                "Resource": "*"
+              }
+            ]
+          }
+        }
+      ],
+      "inline_policies": []
+    },
+    {
+      "group_name": "LegacyDeployers",
+      "arn": "arn:aws:iam::123456789012:group/LegacyDeployers",
+      "attached_policies": [],
+      "inline_policies": [
+        {
+          "policy_name": "NotActionPowerAccess",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "NearlyAdminViaNotAction",
+                "Effect": "Allow",
+                "NotAction": [
+                  "organizations:*"
+                ],
+                "Resource": "*"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "iam_roles": [
+    {
+      "role_name": "dev-deployment-role",
+      "arn": "arn:aws:iam::123456789012:role/dev-deployment-role",
+      "create_date": "2025-11-12T09:15:00Z",
+      "last_used_days": 3,
+      "assume_role_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "OpenTrustMisconfig",
+            "Effect": "Allow",
+            "Principal": "*",
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_policies": [],
+      "inline_policies": [
+        {
+          "policy_name": "DeployAllInline",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "FullWildcardAdmin",
+                "Effect": "Allow",
+                "Action": "*",
+                "Resource": "*"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "role_name": "lambda-data-processor",
+      "arn": "arn:aws:iam::123456789012:role/lambda-data-processor",
+      "create_date": "2026-02-04T14:30:00Z",
+      "last_used_days": 1,
+      "assume_role_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Service": "lambda.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_policies": [
+        {
+          "policy_name": "DataPipelineOverbroadPolicy",
+          "arn": "arn:aws:iam::123456789012:policy/DataPipelineOverbroadPolicy",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "OverbroadServiceWildcards",
+                "Effect": "Allow",
+                "Action": [
+                  "s3:*",
+                  "iam:*",
+                  "lambda:CreateFunction"
+                ],
+                "Resource": "*"
+              }
+            ]
+          }
+        }
+      ],
+      "inline_policies": []
+    },
+    {
+      "role_name": "external-audit-vendor-role",
+      "arn": "arn:aws:iam::123456789012:role/external-audit-vendor-role",
+      "create_date": "2026-04-18T11:00:00Z",
+      "last_used_days": 42,
+      "assume_role_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "CrossAccountWithoutExternalId",
+            "Effect": "Allow",
+            "Principal": {
+              "AWS": "arn:aws:iam::999888777666:root"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_policies": [
+        {
+          "policy_name": "SecurityAuditVendorRead",
+          "arn": "arn:aws:iam::123456789012:policy/SecurityAuditVendorRead",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "iam:Get*",
+                  "iam:List*",
+                  "s3:GetBucketLocation",
+                  "s3:ListAllMyBuckets"
+                ],
+                "Resource": "*"
+              }
+            ]
+          }
+        }
+      ],
+      "inline_policies": []
+    },
+    {
+      "role_name": "ec2-app-instance-role",
+      "arn": "arn:aws:iam::123456789012:role/ec2-app-instance-role",
+      "create_date": "2026-01-22T08:45:00Z",
+      "last_used_days": 0,
+      "assume_role_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Service": "ec2.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_policies": [
+        {
+          "policy_name": "AdministratorAccess",
+          "arn": "arn:aws:iam::aws:policy/AdministratorAccess",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": "*",
+                "Resource": "*"
+              }
+            ]
+          }
+        }
+      ],
+      "inline_policies": []
+    },
+    {
+      "role_name": "ci-read-only-role",
+      "arn": "arn:aws:iam::123456789012:role/ci-read-only-role",
+      "create_date": "2026-09-10T16:20:00Z",
+      "last_used_days": 1,
+      "assume_role_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Federated": "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+              "StringEquals": {
+                "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+              },
+              "StringLike": {
+                "token.actions.githubusercontent.com:sub": "repo:acme/cloud-app:ref:refs/heads/main"
+              }
+            }
+          }
+        ]
+      },
+      "attached_policies": [
+        {
+          "policy_name": "ScopedArtifactReader",
+          "arn": "arn:aws:iam::123456789012:policy/ScopedArtifactReader",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "s3:GetObject",
+                  "s3:ListBucket"
+                ],
+                "Resource": [
+                  "arn:aws:s3:::acme-terraform-state-staging",
+                  "arn:aws:s3:::acme-terraform-state-staging/*"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "inline_policies": []
+    }
+  ],
+  "iam_users": [
+    {
+      "user_name": "alice.dev",
+      "arn": "arn:aws:iam::123456789012:user/alice.dev",
+      "has_console_access": true,
+      "mfa_enabled": false,
+      "groups": [
+        "LegacyDeployers"
+      ],
+      "access_keys": [
+        {
+          "access_key_id": "AKIAEXAMPLE0001",
+          "status": "Active",
+          "age_days": 214,
+          "last_used_days": 2,
+          "create_date": "2026-05-17T10:00:00Z"
+        }
+      ],
+      "attached_policies": [],
+      "inline_policies": [
+        {
+          "policy_name": "SelfManagePolicies",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "PrivEscAttachPolicy",
+                "Effect": "Allow",
+                "Action": [
+                  "iam:AttachUserPolicy",
+                  "iam:CreatePolicyVersion",
+                  "sts:AssumeRole"
+                ],
+                "Resource": "*"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "user_name": "bob.ops",
+      "arn": "arn:aws:iam::123456789012:user/bob.ops",
+      "has_console_access": true,
+      "mfa_enabled": true,
+      "groups": [
+        "Operations"
+      ],
+      "access_keys": [
+        {
+          "access_key_id": "AKIAEXAMPLE0002",
+          "status": "Active",
+          "age_days": 124,
+          "last_used_days": 95,
+          "create_date": "2026-08-15T12:00:00Z"
+        },
+        {
+          "access_key_id": "AKIAEXAMPLE0003",
+          "status": "Active",
+          "age_days": 15,
+          "last_used_days": 1,
+          "create_date": "2026-12-02T12:00:00Z"
+        }
+      ],
+      "attached_policies": [
+        {
+          "policy_name": "ReadOnlyAccess",
+          "arn": "arn:aws:iam::aws:policy/ReadOnlyAccess",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "ec2:Describe*",
+                  "s3:Get*",
+                  "s3:List*"
+                ],
+                "Resource": "*"
+              }
+            ]
+          }
+        }
+      ],
+      "inline_policies": []
+    },
+    {
+      "user_name": "ci-bot-legacy",
+      "arn": "arn:aws:iam::123456789012:user/ci-bot-legacy",
+      "has_console_access": false,
+      "mfa_enabled": false,
+      "groups": [],
+      "access_keys": [
+        {
+          "access_key_id": "AKIAEXAMPLE0004",
+          "status": "Active",
+          "age_days": 380,
+          "last_used_days": 240,
+          "create_date": "2025-12-02T07:30:00Z"
+        }
+      ],
+      "attached_policies": [],
+      "inline_policies": [
+        {
+          "policy_name": "LegacyS3FullAccess",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": "s3:*",
+                "Resource": "*"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "user_name": "carol.sec",
+      "arn": "arn:aws:iam::123456789012:user/carol.sec",
+      "has_console_access": true,
+      "mfa_enabled": true,
+      "groups": [
+        "SecurityAuditors"
+      ],
+      "access_keys": [
+        {
+          "access_key_id": "AKIAEXAMPLE0005",
+          "status": "Active",
+          "age_days": 18,
+          "last_used_days": 1,
+          "create_date": "2026-11-29T11:10:00Z"
+        }
+      ],
+      "attached_policies": [],
+      "inline_policies": []
+    }
+  ],
+  "s3_buckets": [
+    {
+      "name": "acme-customer-invoices-prod",
+      "region": "us-east-1",
+      "creation_date": "2025-07-14T10:00:00Z",
+      "public_access_block": {
+        "BlockPublicAcls": false,
+        "IgnorePublicAcls": false,
+        "BlockPublicPolicy": false,
+        "RestrictPublicBuckets": false
+      },
+      "acl_grants": [
+        {
+          "grantee_type": "CanonicalUser",
+          "grantee_uri": "",
+          "permission": "FULL_CONTROL"
+        }
+      ],
+      "bucket_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "PublicReadInvoices",
+            "Effect": "Allow",
+            "Principal": "*",
+            "Action": [
+              "s3:GetObject",
+              "s3:ListBucket"
+            ],
+            "Resource": [
+              "arn:aws:s3:::acme-customer-invoices-prod",
+              "arn:aws:s3:::acme-customer-invoices-prod/*"
+            ]
+          }
+        ]
+      },
+      "encryption_enabled": false,
+      "encryption_algorithm": null,
+      "versioning_enabled": false,
+      "logging_enabled": false
+    },
+    {
+      "name": "acme-public-assets-backup",
+      "region": "us-east-1",
+      "creation_date": "2025-09-01T13:20:00Z",
+      "public_access_block": {
+        "BlockPublicAcls": false,
+        "IgnorePublicAcls": false,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+      },
+      "acl_grants": [
+        {
+          "grantee_type": "Group",
+          "grantee_uri": "http://acs.amazonaws.com/groups/global/AllUsers",
+          "permission": "READ"
+        },
+        {
+          "grantee_type": "Group",
+          "grantee_uri": "http://acs.amazonaws.com/groups/global/AuthenticatedUsers",
+          "permission": "READ_ACP"
+        }
+      ],
+      "bucket_policy": null,
+      "encryption_enabled": false,
+      "encryption_algorithm": null,
+      "versioning_enabled": false,
+      "logging_enabled": false
+    },
+    {
+      "name": "acme-terraform-state-staging",
+      "region": "us-east-1",
+      "creation_date": "2026-03-11T08:00:00Z",
+      "public_access_block": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+      },
+      "acl_grants": [
+        {
+          "grantee_type": "CanonicalUser",
+          "grantee_uri": "",
+          "permission": "FULL_CONTROL"
+        }
+      ],
+      "bucket_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "EnforceTLSOnly",
+            "Effect": "Deny",
+            "Principal": "*",
+            "Action": "s3:*",
+            "Resource": [
+              "arn:aws:s3:::acme-terraform-state-staging",
+              "arn:aws:s3:::acme-terraform-state-staging/*"
+            ],
+            "Condition": {
+              "Bool": {
+                "aws:SecureTransport": "false"
+              }
+            }
+          }
+        ]
+      },
+      "encryption_enabled": true,
+      "encryption_algorithm": "aws:kms",
+      "versioning_enabled": true,
+      "logging_enabled": true
+    },
+    {
+      "name": "acme-ml-datasets-dev",
+      "region": "us-west-2",
+      "creation_date": "2026-06-25T15:10:00Z",
+      "public_access_block": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": false
+      },
+      "acl_grants": [
+        {
+          "grantee_type": "CanonicalUser",
+          "grantee_uri": "",
+          "permission": "FULL_CONTROL"
+        }
+      ],
+      "bucket_policy": null,
+      "encryption_enabled": true,
+      "encryption_algorithm": "AES256",
+      "versioning_enabled": false,
+      "logging_enabled": false
+    }
+  ],
+  "security_groups": [
+    {
+      "group_id": "sg-0a1b2c3d4e5f00001",
+      "group_name": "bastion-ssh-legacy",
+      "vpc_id": "vpc-0abc1234",
+      "region": "us-east-1",
+      "description": "Legacy bastion host with open SSH access",
+      "attached_eni_count": 1,
+      "public_ip_attached": true,
+      "ingress_rules": [
+        {
+          "protocol": "tcp",
+          "from_port": 22,
+          "to_port": 22,
+          "cidrs": [
+            "0.0.0.0/0"
+          ],
+          "ipv6_cidrs": []
+        }
+      ]
+    },
+    {
+      "group_id": "sg-0a1b2c3d4e5f00002",
+      "group_name": "staging-db-sg",
+      "vpc_id": "vpc-0abc1234",
+      "region": "us-east-1",
+      "description": "Database security group accidentally exposed to internet",
+      "attached_eni_count": 1,
+      "public_ip_attached": false,
+      "ingress_rules": [
+        {
+          "protocol": "tcp",
+          "from_port": 5432,
+          "to_port": 5432,
+          "cidrs": [
+            "0.0.0.0/0"
+          ],
+          "ipv6_cidrs": []
+        },
+        {
+          "protocol": "tcp",
+          "from_port": 3389,
+          "to_port": 3389,
+          "cidrs": [],
+          "ipv6_cidrs": [
+            "::/0"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "sg-0a1b2c3d4e5f00003",
+      "group_name": "wide-open-dev-sg",
+      "vpc_id": "vpc-0abc1234",
+      "region": "us-east-1",
+      "description": "Unattached development sandbox allowing all ingress",
+      "attached_eni_count": 0,
+      "public_ip_attached": false,
+      "ingress_rules": [
+        {
+          "protocol": "-1",
+          "from_port": null,
+          "to_port": null,
+          "cidrs": [
+            "0.0.0.0/0"
+          ],
+          "ipv6_cidrs": []
+        }
+      ]
+    },
+    {
+      "group_id": "sg-0a1b2c3d4e5f00004",
+      "group_name": "public-alb-web-sg",
+      "vpc_id": "vpc-0abc1234",
+      "region": "us-east-1",
+      "description": "Public HTTPS/HTTP load balancer ingress",
+      "attached_eni_count": 2,
+      "public_ip_attached": true,
+      "ingress_rules": [
+        {
+          "protocol": "tcp",
+          "from_port": 80,
+          "to_port": 80,
+          "cidrs": [
+            "0.0.0.0/0"
+          ],
+          "ipv6_cidrs": []
+        },
+        {
+          "protocol": "tcp",
+          "from_port": 443,
+          "to_port": 443,
+          "cidrs": [
+            "0.0.0.0/0"
+          ],
+          "ipv6_cidrs": [
+            "::/0"
+          ]
+        }
+      ]
+    }
+  ]
+}
